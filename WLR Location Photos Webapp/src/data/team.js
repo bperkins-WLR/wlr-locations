@@ -18,7 +18,7 @@ export const MGMT = {
   15: { mp:null,               dm:'James "JT" Kelley',      lm:'Irwin Kelly',                           am:['Kyle Allen'],                                    sup:['David Argueta Urquilla'] },
   16: { mp:null,               dm:'James "JT" Kelley',      lm:'Bruce Haire',                           am:['Cooper Taylor'],                                 sup:['Elliot Rojas'] },
   17: { mp:null,               dm:'James "JT" Kelley',      lm:'Nathan "Nate" Markle',                  am:['Brandon Little'],                                sup:['Open'] },
-  19: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Jose Velez',                            am:['Paige Pollard'],                                 sup:['Nicholas Tunzi','Brandon Imwold'] },
+  19: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Jose Velez',                            am:['Paige Pollard'],                                 sup:['Nicholas Tunzi','Brandon Imwold','Taylor Feuka'] },
   20: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Samantha "Sam" Taylor',                 am:['Thomas "Tom" Hollway'],                          sup:['Karley Atwell','Joshua Copp','Sebastian Lopez'] },
   21: { mp:'Megan Solomon',    dm:'Megan Monroe',           lm:'Carla Castellon',                       am:['Jonathan Hacen'],                                sup:['Ignacio Rodriguez','Triston Barzey'] },
   22: { mp:null,               dm:'James "JT" Kelley',      lm:'Dakota Belcher',                        am:['Kristen Alvarez'],                               sup:[] },
