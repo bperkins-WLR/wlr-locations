@@ -25,7 +25,7 @@ export function dirDest(loc) {
 
 /* Universal links, so each one hands off to the installed app where there is
    one and falls back to that provider's website where there isn't. */
-function dirUrls(dest) {
+export function dirUrls(dest) {
   const q = encodeURIComponent(dest);
   // Most sites route by geocoded point rather than street address, and Waze
   // wants those as ll= — passing coordinates through q= makes it search for

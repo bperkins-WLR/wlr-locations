@@ -52,7 +52,7 @@ async function liveBuild() {
 
 // Something the user is in the middle of, which an update must not cut off.
 function busy() {
-  const open = ['lightbox', 'slideshow', 'teamOverlay', 'incOverlay', 'incPlayer', 'swOverlay']
+  const open = ['lightbox', 'slideshow', 'teamOverlay', 'incOverlay', 'incPlayer', 'swOverlay', 'awOverlay']
     .some(id => document.getElementById(id)?.classList.contains('open'));
   const intro = document.getElementById('intro');
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');

@@ -17,6 +17,7 @@ import { openTeam, closeTeam, initTeamModal } from './team-modal.js';
 import { initHeroCounter, initIntro } from './intro.js';
 import { initIncidents, closeIncPlayer, closeIncidents } from './incidents.js';
 import { initSales, closeSales } from './sales.js';
+import { initAwards, closeAwards } from './awards.js';
 import { initBuildStamp, initAutoUpdate, restoreAfterUpdate } from './update.js';
 
 // ══ DATA ══════════════════════════════════════════════════
@@ -57,6 +58,7 @@ fetch('ratings.json', { cache: 'no-store' })
 
 initIncidents();
 initSales();
+initAwards();
 initBuildStamp();
 initAutoUpdate();
 
@@ -68,6 +70,7 @@ function goHome() {
   closeIncPlayer();
   closeIncidents();
   closeSales();
+  closeAwards();
   closeTeam();
 
   resetFilters();
