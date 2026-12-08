@@ -19,6 +19,7 @@ import { TYPE_FULL, TYPE_LOGO, LOC_LOGO } from './brands.js';
 import { HOURS } from './hours.js';
 import { MGMT, ROSTER_CHANGES } from './team.js';
 import { GROWTH } from './growth.js';
+import { AWARDS } from './awards.js';
 
 // Placeholder `ts` for sites without an opening date yet (sorts them last).
 const NOT_OPEN_TS = 20991231;
@@ -72,7 +73,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
  */
 export function validateData({
   locations, COORDS = {}, TYPE_FULL = {}, TYPE_LOGO = {}, LOC_LOGO = {},
-  HOURS = {}, MGMT = {}, ROSTER_CHANGES = [], GROWTH = {}, today = todayET(),
+  HOURS = {}, MGMT = {}, ROSTER_CHANGES = [], GROWTH = {}, AWARDS = null, today = todayET(),
 }) {
   const errors = [], warnings = [];
 
@@ -255,12 +256,41 @@ export function validateData({
     }
   }
 
+  // ── awards.js ──────────────────────────────────────────────
+  if (isObj(AWARDS)) {
+    const hhmm = t => isStr(t) && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+    for (const k of ['showFrom', 'showUntil']) {
+      if (!isoIsValid(AWARDS[k])) errors.push(`awards.js — ${k}: "${AWARDS[k]}" is not a real date written YYYY-MM-DD.`);
+    }
+    (Array.isArray(AWARDS.days) ? AWARDS.days : []).forEach((d, di) => {
+      const where = `awards.js ${d?.label || `day ${di + 1}`}`;
+      if (!isoIsValid(d?.date)) errors.push(`${where} — date: "${d?.date}" is not a real date written YYYY-MM-DD.`);
+      for (const k of ['depart', 'return']) if (!hhmm(d?.[k])) errors.push(`${where} — ${k}: "${d?.[k]}" must be a 24-hour time like "07:30".`);
+      let prev = '';
+      (d?.stops || []).forEach((st, si) => {
+        const w = `${where} stop ${si + 1}`;
+        const nums = Array.isArray(st?.nums) ? st.nums : [];
+        if (!nums.length) errors.push(`${w} — nums: needs at least one location number, e.g. [7].`);
+        nums.forEach(n => {
+          if (!byNum.has(n)) errors.push(`${w} — nums: there is no location #${n} in the list.`);
+          else if (closed(byNum.get(n))) warnings.push(`${w} — ${ref(n)} is permanently closed.`);
+        });
+        if (!hhmm(st?.arrive) || !hhmm(st?.leave)) errors.push(`${w} — arrive / leave must be 24-hour times like "08:30".`);
+        else {
+          if (st.leave < st.arrive) errors.push(`${w} — leaves (${st.leave}) before it arrives (${st.arrive}).`);
+          if (prev && st.arrive < prev) warnings.push(`${w} — arrives (${st.arrive}) before the stop before it leaves (${prev}).`);
+          prev = st.leave;
+        }
+      });
+    });
+  }
+
   return { errors, warnings };
 }
 
 /** Check the data files in this folder. */
 export function validateAll(options = {}) {
-  return validateData({ locations, COORDS, TYPE_FULL, TYPE_LOGO, LOC_LOGO, HOURS, MGMT, ROSTER_CHANGES, GROWTH, ...options });
+  return validateData({ locations, COORDS, TYPE_FULL, TYPE_LOGO, LOC_LOGO, HOURS, MGMT, ROSTER_CHANGES, GROWTH, AWARDS, ...options });
 }
 
 /** Plain-text report, for the build log and the command line. */
