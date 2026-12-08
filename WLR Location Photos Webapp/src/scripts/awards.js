@@ -96,6 +96,14 @@ function renderDay(day) {
       <div class="aw-next-name">${esc(next.label)}${next.tag ? ` <small>${next.tag}</small>` : ''}</div>
       <div class="aw-next-meta">${fmtTime(nextStop.arrive)} – ${fmtTime(nextStop.leave)} · ${esc(next.addrs[0])}</div>
       ${navButtons(next.dest)}
+    </div>`
+    // Last stop done: point the way home instead.
+    : todayET() === day.date && AWARDS.corporate.addr ? `
+    <div class="aw-next">
+      <div class="aw-next-k">Last stop done</div>
+      <div class="aw-next-name">Head back to ${esc(AWARDS.corporate.name)}</div>
+      <div class="aw-next-meta">Back by ${fmtTime(day.return)} · ${esc(AWARDS.corporate.addr)}</div>
+      ${navButtons(AWARDS.corporate.addr)}
     </div>` : '';
 
   const rows = day.stops.map((s, i) => {

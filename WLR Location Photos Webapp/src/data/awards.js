@@ -11,9 +11,8 @@ export const AWARDS = {
   showFrom: '2026-12-08',
   showUntil: '2026-12-18',
 
-  // Corporate is where each day starts and ends. Fill in the street address to
-  // give those rows navigation buttons too.
-  corporate: { name: 'Corporate', addr: '' },
+  // Corporate is where each day starts and ends.
+  corporate: { name: 'Corporate', addr: '1313 Orchard Way, Frederick, MD 21703' },
 
   days: [
     {
