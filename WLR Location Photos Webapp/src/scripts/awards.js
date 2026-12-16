@@ -1,18 +1,21 @@
 import { AWARDS } from '../data/awards.js';
-import { locations } from '../data/locations.js';
+import { locations, COORDS } from '../data/locations.js';
+import { TYPE_LOGO, LOC_LOGO } from '../data/brands.js';
 import { ic } from '../lib/icons.js';
 import { esc, nowET } from './util.js';
 import { dirDest, dirUrls } from './directions.js';
 import { toast } from './links.js';
 
 // ══ AWARDS DAY ═════════════════════════════════════════════
-// The year-end awards tour: a banner on the main page that opens the route,
-// one tab per day, each stop with Apple Maps and Waze buttons. Neither app
-// takes a multi-stop route from a link, so the panel follows the day instead:
-// on the day it marks stops done / here now / next, and "Next stop" always
-// points at where to drive to now.
+// The year-end awards tour: a banner on the main page that opens the route.
+// The panel matches the Awards Day app (wlr-awards-day.vercel.app): Day 1 /
+// Day 2, a "next stop" card, shop logos, the drive from the stop before, Apple
+// Maps and Waze for each stop, and a map of the day. Neither nav app takes a
+// multi-stop route from a link, so on the day the panel follows the schedule:
+// stops show done / here now / next, and the top card points where to drive.
 
-const TYPE_SHORT = { TLC: 'TLC', TAS: 'TAS', TAR: 'TAR', TASE: 'TASE' };
+const AWARDS_APP = 'https://wlr-awards-day.vercel.app';
+const TYPE_NAME = { TLC: 'Lube Center', TAS: 'Auto Spa', TAR: 'Auto Repair', TASE: 'Auto Spa Express' };
 const pad2 = n => String(n).padStart(2, '0');
 const todayET = () => { const d = nowET(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const nowMins = () => { const d = nowET(); return d.getHours() * 60 + d.getMinutes(); };
@@ -28,24 +31,30 @@ function fmtDay(iso, long) {
     ? { weekday: 'long', month: 'long', day: 'numeric' }
     : { weekday: 'short', month: 'short', day: 'numeric' });
 }
+function fmtDur(m) { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}`; }
 
 export function awardsActive() {
   const t = todayET();
   return t >= AWARDS.showFrom && t <= AWARDS.showUntil;
 }
 
-// A stop as the panel shows it: label, the addresses it covers, and where to
-// navigate (the first location's address — a grouped stop shares one lot).
+const locBy = n => locations.find(l => l.num === n);
+// "Arundel Mills Lube Center", but "Frederick Auto Spa" (the name already says it).
+function shopName(loc) {
+  const t = TYPE_NAME[loc.type] || '';
+  return t && !loc.name.toLowerCase().includes(t.toLowerCase()) ? `${loc.name} ${t}` : loc.name;
+}
+const logoOf = loc => LOC_LOGO[loc.num] || TYPE_LOGO[loc.type] || '';
+const logoImg = (loc, cls = 'aw-logo') => logoOf(loc) ? `<img class="${cls}" src="${esc(logoOf(loc))}" alt="${esc(TYPE_NAME[loc.type] || '')} logo" loading="lazy">` : '';
+
+// A stop as the panel shows it: its shops, label, and where to navigate (the
+// first shop's address — a grouped stop shares one lot).
 function stopInfo(stop) {
-  const locs = stop.nums.map(n => locations.find(l => l.num === n)).filter(Boolean);
+  const locs = stop.nums.map(locBy).filter(Boolean);
   const first = locs[0];
-  const numbers = stop.nums.map(n => `#${n}`);
-  const label = locs.length > 1
-    ? `${stop.name || first.city} ${numbers.slice(0, -1).join(', ')} & ${numbers.at(-1)}`
-    : `${first.name}`;
-  const tag = locs.length > 1 ? '' : `${TYPE_SHORT[first.type]} #${first.num}`;
-  const addrs = [...new Set(locs.map(dirDest))];
-  return { label, tag, addrs, dest: dirDest(first) };
+  const label = locs.length > 1 ? `${stop.name || first.city} (${stop.nums.map(n => `#${n}`).join(', ')})` : `${shopName(first)} #${first.num}`;
+  const short = locs.length > 1 ? (stop.name || first.city) : shopName(first);
+  return { locs, first, label, short, dest: dirDest(first) };
 }
 
 function navButtons(dest) {
@@ -72,80 +81,152 @@ function progress(day) {
   return { status, nextIdx: here >= 0 ? here : nextIdx };
 }
 
-function endRow(kind, time) {
+function driveLine(d, from) {
+  if (d == null) return '';
+  return `<div class="aw-drive">🚗 ${d.min < 1 ? 'next door' : `${fmtDur(d.min)}${d.mi != null ? ` · ${Number(d.mi).toFixed(1)} mi` : ''}`} from ${esc(from)}</div>`;
+}
+
+function endRow(kind, day) {
   const c = AWARDS.corporate;
+  const last = day.stops.length ? stopInfo(day.stops.at(-1)) : null;
+  const drive = kind === 'return' && day.backDrive != null ? driveLine({ min: day.backDrive, mi: day.backMi }, last ? last.short : 'the last stop') : '';
   return `<li class="aw-stop aw-end">
-    <div class="aw-num">${ic(kind === 'depart' ? 'arrow-right' : 'check')}</div>
+    <div class="aw-pin">${kind === 'depart' ? '⌂' : ic('check')}</div>
     <div class="aw-card">
-      <div class="aw-row1"><span class="aw-name">${kind === 'depart' ? 'Depart' : 'Back at'} ${esc(c.name)}</span>
-        <span class="aw-time">${fmtTime(time)}</span></div>
-      ${c.addr ? `<div class="aw-addr">${esc(c.addr)}</div>${kind === 'return' ? navButtons(c.addr) : ''}` : ''}
+      ${drive}
+      <div class="aw-time"><span>${kind === 'depart' ? 'Leave' : 'Back'} ${fmtTime(kind === 'depart' ? day.depart : day.return)}</span></div>
+      <div class="aw-shop" style="grid-template-columns:1fr"><div><div class="aw-name">${esc(c.name)}</div>${c.addr ? `<div class="aw-addr">${esc(c.addr)}</div>` : ''}</div></div>
+      ${kind === 'return' && c.addr ? navButtons(c.addr) : ''}
     </div>
   </li>`;
 }
 
-function renderDay(day) {
+function renderNext(day) {
   const { status, nextIdx } = progress(day);
+  const onDay = todayET() === day.date;
+  const c = AWARDS.corporate;
+  if (nextIdx < 0) {
+    if (onDay && c.addr) {
+      return `<div class="aw-next"><div class="aw-next-top"><span class="aw-next-k">${esc(day.label)} · last stop done</span><span class="aw-pill">Head back</span></div>
+        <div class="aw-srow"><div>${ic('check')}</div><div><div class="aw-lbl">Back to</div><div class="aw-what">${esc(c.name)}</div><div class="aw-when">Planned ${fmtTime(day.return)} · ${esc(c.addr)}</div></div></div>
+        ${navButtons(c.addr)}</div>`;
+    }
+    return `<div class="aw-next"><div class="aw-next-top"><span class="aw-next-k">${esc(day.label)} · ${fmtDay(day.date, true)}</span><span class="aw-pill">Done</span></div></div>`;
+  }
+  const s = day.stops[nextIdx], info = stopInfo(s), here = status[nextIdx] === 'here';
+  const kicker = onDay ? `${esc(day.label)} · stop ${nextIdx + 1} of ${day.stops.length}` : `${esc(day.label)} · ${fmtDay(day.date, true)}`;
+  const pill = here ? '<span class="aw-pill yellow">Here now</span>' : onDay ? '<span class="aw-pill yellow">Next stop</span>' : '<span class="aw-pill">Not started</span>';
+  const leaveRow = !onDay ? `<div class="aw-srow"><div><span style="font-size:24px;color:var(--aw-navy)">⌂</span></div><div><div class="aw-lbl">Leave</div><div class="aw-what">${esc(c.name)}</div><div class="aw-when">${fmtTime(day.depart)}</div></div></div>` : '';
+  return `<div class="aw-next${here ? ' is-here' : ''}">
+    <div class="aw-next-top"><span class="aw-next-k">${kicker}</span>${pill}</div>
+    ${leaveRow}
+    <div class="aw-srow"><div>${logoImg(info.first)}</div><div>
+      <div class="aw-lbl">${here ? 'Here now' : onDay ? 'Next' : 'First'}</div>
+      <div class="aw-what">${esc(info.label)}</div>
+      <div class="aw-when">${fmtTime(s.arrive)} to ${fmtTime(s.leave)} · ${esc(info.first.addr || dirDest(info.first))}</div>
+    </div></div>
+    ${navButtons(info.dest)}
+  </div>`;
+}
+
+function renderDay(day) {
+  const { status } = progress(day);
   const flags = { here: 'Here now', next: 'Next' };
-  const next = nextIdx >= 0 ? stopInfo(day.stops[nextIdx]) : null;
-  const nextStop = nextIdx >= 0 ? day.stops[nextIdx] : null;
-
-  const nextCard = next ? `
-    <div class="aw-next">
-      <div class="aw-next-k">${status[nextIdx] === 'here' ? 'Here now' : todayET() === day.date ? 'Next stop' : 'First stop'}</div>
-      <div class="aw-next-name">${esc(next.label)}${next.tag ? ` <small>${next.tag}</small>` : ''}</div>
-      <div class="aw-next-meta">${fmtTime(nextStop.arrive)} – ${fmtTime(nextStop.leave)} · ${esc(next.addrs[0])}</div>
-      ${navButtons(next.dest)}
-    </div>`
-    // Last stop done: point the way home instead.
-    : todayET() === day.date && AWARDS.corporate.addr ? `
-    <div class="aw-next">
-      <div class="aw-next-k">Last stop done</div>
-      <div class="aw-next-name">Head back to ${esc(AWARDS.corporate.name)}</div>
-      <div class="aw-next-meta">Back by ${fmtTime(day.return)} · ${esc(AWARDS.corporate.addr)}</div>
-      ${navButtons(AWARDS.corporate.addr)}
-    </div>` : '';
-
   const rows = day.stops.map((s, i) => {
     const info = stopInfo(s);
+    const from = i === 0 ? AWARDS.corporate.name : stopInfo(day.stops[i - 1]).short;
+    const shops = info.locs.map(l => `<div class="aw-shop">${logoImg(l)}<div>
+        <div class="aw-name">${esc(shopName(l))} <span>#${l.num}</span></div>
+        <div class="aw-addr">${esc(l.addr || dirDest(l))}</div></div></div>`).join('');
     return `<li class="aw-stop${status[i] ? ` is-${status[i]}` : ''}">
-      <div class="aw-num">${status[i] === 'done' ? ic('check') : i + 1}</div>
+      <div class="aw-pin">${status[i] === 'done' ? ic('check') : i + 1}</div>
       <div class="aw-card">
-        <div class="aw-row1">
-          <span class="aw-name">${info.tag ? `<small>${info.tag}</small>` : ''}${esc(info.label)}${flags[status[i]] ? `<span class="aw-flag">${flags[status[i]]}</span>` : ''}</span>
-          <span class="aw-time">${fmtTime(s.arrive)} – ${fmtTime(s.leave)}</span>
-        </div>
-        ${info.addrs.map(a => `<div class="aw-addr">${esc(a)}</div>`).join('')}
+        ${driveLine(s.drive != null ? { min: s.drive, mi: s.mi } : null, from)}
+        <div class="aw-time"><span>${fmtTime(s.arrive)} to ${fmtTime(s.leave)}${info.locs.length > 1 ? ` · ${esc(s.name || info.first.city)}` : ''}</span>${flags[status[i]] ? `<span class="aw-flag">${flags[status[i]]}</span>` : ''}</div>
+        ${shops}
         ${navButtons(info.dest)}
       </div>
     </li>`;
   }).join('');
 
   return `
-    <div class="aw-summary">
-      <span><b>${fmtDay(day.date, true)}</b></span>
-      <span>Depart ${esc(AWARDS.corporate.name)} <b>${fmtTime(day.depart)}</b></span>
-      <span><b>${day.stops.length}</b> stops</span>
-      <span>Back <b>${fmtTime(day.return)}</b></span>
-    </div>
-    ${nextCard}
     <ol class="aw-list">
-      ${endRow('depart', day.depart)}
+      ${endRow('depart', day)}
       ${rows}
-      ${endRow('return', day.return)}
+      ${endRow('return', day)}
     </ol>
-    <button class="aw-copy" type="button" data-copy="${esc(day.date)}">${ic('copy')}Copy all addresses</button>
-    <p class="aw-note">Apple Maps and Waze open one stop at a time, so use <b>Next stop</b> at the top: on the day it moves along by itself as the schedule goes.</p>`;
+    <div class="aw-foot">
+      <button class="aw-copy" type="button" data-copy="${esc(day.date)}">${ic('copy')}Copy all addresses</button>
+      <a class="aw-link" href="${AWARDS_APP}" target="_blank" rel="noopener">${ic('trophy')}Winners &amp; photos</a>
+    </div>
+    <p class="aw-note">Drive times are OpenStreetMap road times without traffic, with each arrival rounded up to the next 5 minutes and 15 minutes at each shop. Apple Maps and Waze open one stop at a time, so use the card at the top: on the day it moves to the next stop by itself as the schedule goes.</p>`;
 }
 
-let current = 0;
+/* ── Map of the day (MapLibre, already loaded for the gallery map) ── */
+let map = null, mapMarkers = [];
+const ll = c => [c[1], c[0]];               // [lat, lng] → MapLibre [lng, lat]
+function stopCoords(stop) { return COORDS[stop.nums[0]]; }
 
-function showDay(i) {
+function drawMap(day) {
+  if (!window.maplibregl) return;
+  const el = document.getElementById('awMap');
+  if (!map) {
+    map = new maplibregl.Map({
+      container: el,
+      style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+      attributionControl: { compact: true },
+      cooperativeGestures: true,
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+  }
+  const paint = () => {
+    mapMarkers.forEach(m => m.remove()); mapMarkers = [];
+    const { status, nextIdx } = progress(day);
+    const corp = AWARDS.corporate.coords;
+    const line = [];
+    const bounds = new maplibregl.LngLatBounds();
+    const pin = (html, cls, at, popup) => {
+      const e = document.createElement('div'); e.className = `aw-mpin ${cls}`; e.innerHTML = html;
+      const m = new maplibregl.Marker({ element: e }).setLngLat(at)
+        .setPopup(new maplibregl.Popup({ closeButton: false, offset: 16, maxWidth: '240px' }).setHTML(popup)).addTo(map);
+      mapMarkers.push(m); bounds.extend(at);
+    };
+    if (corp) {
+      line.push(ll(corp));
+      pin('⌂', 'home', ll(corp), `<b>${esc(AWARDS.corporate.name)}</b><br>${esc(AWARDS.corporate.addr || '')}<br>Leave ${fmtTime(day.depart)} · back ${fmtTime(day.return)}`);
+    }
+    day.stops.forEach((s, i) => {
+      const c = stopCoords(s); if (!c) return;
+      const info = stopInfo(s), u = dirUrls(info.dest);
+      line.push(ll(c));
+      const cls = status[i] === 'done' ? 'done' : i === nextIdx ? 'next' : '';
+      pin(status[i] === 'done' ? '✓' : String(i + 1), cls, ll(c),
+        `${fmtTime(s.arrive)} to ${fmtTime(s.leave)}<br><b>${info.locs.map(l => `${esc(shopName(l))} #${l.num}`).join('<br>')}</b><br><a href="${u.apple}" target="_blank" rel="noopener">Apple Maps</a> · <a href="${u.waze}" target="_blank" rel="noopener">Waze</a>`);
+    });
+    if (corp) line.push(ll(corp));
+    const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: line } };
+    if (map.getSource('aw-route')) map.getSource('aw-route').setData(data);
+    else {
+      map.addSource('aw-route', { type: 'geojson', data });
+      map.addLayer({ id: 'aw-route', type: 'line', source: 'aw-route', paint: { 'line-color': '#0C4D8F', 'line-width': 3, 'line-opacity': 0.7, 'line-dasharray': [2, 2] } });
+    }
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 36, maxZoom: 13, duration: 0 });
+    map.resize();
+  };
+  if (map.isStyleLoaded()) paint(); else map.once('load', paint);
+}
+
+let current = 0, mapOpen = false;
+
+function showDay(i, keepScroll) {
   current = i;
+  const day = AWARDS.days[i];
   document.querySelectorAll('.aw-tab').forEach((t, j) => t.setAttribute('aria-selected', String(j === i)));
-  const body = document.getElementById('awBody');
-  body.innerHTML = renderDay(AWARDS.days[i]);
-  body.scrollTop = 0;
+  document.getElementById('awNext').innerHTML = renderNext(day);
+  document.getElementById('awDayinfo').innerHTML = `<span>Leave ${esc(AWARDS.corporate.name)} ${fmtTime(day.depart)}</span><span>${day.stops.length} stops · back ${fmtTime(day.return)}</span>`;
+  document.getElementById('awBody').innerHTML = renderDay(day);
+  if (mapOpen) drawMap(day);
+  if (!keepScroll) document.getElementById('awScroll').scrollTop = 0;
 }
 
 // The day to open on: today's if it is a tour day, else the next one ahead.
@@ -172,9 +253,9 @@ function copyAddresses(date) {
   const day = AWARDS.days.find(d => d.date === date);
   const lines = day.stops.map((s, i) => {
     const info = stopInfo(s);
-    return `${i + 1}. ${info.tag ? info.tag + ' ' : ''}${info.label} (${fmtTime(s.arrive)}): ${info.addrs.join(' / ')}`;
+    return `${i + 1}. ${info.label} (${fmtTime(s.arrive)}): ${[...new Set(info.locs.map(dirDest))].join(' / ')}`;
   });
-  const text = `${AWARDS.title} ${day.label}, ${fmtDay(day.date, true)}\n${lines.join('\n')}`;
+  const text = `${AWARDS.title} ${day.label}, ${fmtDay(day.date, true)}\nLeave ${AWARDS.corporate.name} ${fmtTime(day.depart)}\n${lines.join('\n')}\nBack ${fmtTime(day.return)}`;
   navigator.clipboard?.writeText(text).then(() => toast('Addresses copied'), () => window.prompt('Copy the route', text));
 }
 
@@ -183,29 +264,34 @@ export function initAwards() {
   if (!banner || !awardsActive()) return;
 
   const first = AWARDS.days[0].date, last = AWARDS.days.at(-1).date;
+  const year = first.slice(0, 4);
   document.getElementById('awBannerTitle').textContent = AWARDS.title;
   document.getElementById('awBannerSub').textContent =
-    `${fmtDay(first)}${last !== first ? ` & ${fmtDay(last)}` : ''} · Route & directions`;
+    `${fmtDay(first)}${last !== first ? ` & ${fmtDay(last)}` : ''} · Route, drive times & map`;
+  document.getElementById('awTitle').textContent = `${AWARDS.title} ${year}`;
   banner.hidden = false;
   banner.addEventListener('click', openAwards);
 
   document.getElementById('awTabs').innerHTML = AWARDS.days.map((d, i) =>
-    `<button class="aw-tab" type="button" role="tab" data-i="${i}"><b>${esc(d.label)}</b><span>${fmtDay(d.date)}</span></button>`).join('');
+    `<button class="aw-tab" type="button" role="tab" data-i="${i}"><b>${esc(d.label)}</b>${fmtDay(d.date)} · ${d.stops.length} stops</button>`).join('');
   document.getElementById('awTabs').addEventListener('click', e => {
     const t = e.target.closest('.aw-tab'); if (t) showDay(+t.dataset.i);
   });
   document.getElementById('awBody').addEventListener('click', e => {
     const c = e.target.closest('.aw-copy'); if (c) copyAddresses(c.dataset.copy);
   });
+  document.getElementById('awMapBtn').addEventListener('click', e => {
+    mapOpen = !mapOpen;
+    document.getElementById('awMap').hidden = !mapOpen;
+    e.currentTarget.setAttribute('aria-expanded', String(mapOpen));
+    e.currentTarget.textContent = mapOpen ? 'Hide map' : '🗺️ Show map of this day';
+    if (mapOpen) drawMap(AWARDS.days[current]);
+  });
   document.getElementById('awClose').addEventListener('click', closeAwards);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAwards(); });
 
   // Keep "Here now / Next" current while the panel sits open on the day.
   setInterval(() => {
-    if (document.getElementById('awOverlay').classList.contains('open')) {
-      const y = document.getElementById('awBody').scrollTop;
-      showDay(current);
-      document.getElementById('awBody').scrollTop = y;
-    }
+    if (document.getElementById('awOverlay').classList.contains('open')) showDay(current, true);
   }, 60 * 1000);
 }
