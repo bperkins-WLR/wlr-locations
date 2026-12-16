@@ -1,7 +1,9 @@
 ---
-// Awards Day: a banner under the header that opens the tour's route, one tab
-// per day. Hidden until scripts/awards.js finds today inside the show window
-// set in data/awards.js, so it comes and goes without a redeploy.
+// Awards Day: a banner under the header that opens the tour's route. The panel
+// matches the Awards Day app (wlr-awards-day.vercel.app): WLR navy / white /
+// yellow, shop logos, Day 1 / Day 2, drive times between stops and a route map.
+// Hidden until scripts/awards.js finds today inside the show window set in
+// data/awards.js, so it comes and goes without a redeploy.
 ---
 <!-- ══ AWARDS DAY ══════════════════════════════════════ -->
 <button class="aw-banner" id="awBanner" type="button" hidden>
@@ -14,16 +16,35 @@
 </button>
 
 <div class="aw-overlay" id="awOverlay" role="dialog" aria-modal="true" aria-labelledby="awTitle">
-  <div class="aw-head">
-    <div class="aw-title" id="awTitle"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg>Awards Day</div>
-    <button class="inc-close" id="awClose" title="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  <div class="aw-scroll" id="awScroll">
+    <div class="aw-hdr">
+      <div class="aw-hdr-row">
+        <img class="aw-wordmark" src="images/wlr-wordmark.png" width="1200" height="133" alt="WLR Automotive Group">
+        <button class="aw-x" id="awClose" type="button" title="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"></use></svg></button>
+      </div>
+      <div class="aw-hdr-title">
+        <span class="aw-badge"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></span>
+        <div>
+          <div class="aw-title" id="awTitle">Awards Day</div>
+          <div class="aw-hdr-sub" id="awHdrSub">Route, drive times and directions</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="aw-wrap">
+      <div class="aw-tabs" id="awTabs" role="tablist"></div>
+      <div id="awNext"></div>
+      <div class="aw-dayinfo" id="awDayinfo"></div>
+      <button class="aw-maptoggle" id="awMapBtn" type="button" aria-expanded="false">🗺️ Show map of this day</button>
+      <div class="aw-map" id="awMap" hidden></div>
+      <div id="awBody"></div>
+    </div>
   </div>
-  <div class="aw-tabs" id="awTabs" role="tablist"></div>
-  <div class="aw-scroll" id="awBody"></div>
 </div>
 
 <style is:global>
 /* ══ AWARDS DAY ══════════════════════════════════════ */
+/* Banner on the gallery page (dark theme) */
 .aw-banner {
   display: flex; align-items: center; gap: 12px; width: calc(100% - 24px); max-width: 1320px;
   margin: 12px auto 0; padding: 12px 14px; border-radius: 14px; cursor: pointer;
@@ -47,70 +68,97 @@
   padding: 7px 12px; border-radius: 999px;
 }
 
-.aw-overlay { display: none; position: fixed; inset: 0; z-index: 956; background: linear-gradient(160deg, #0c2c5a 0%, #071a38 100%); flex-direction: column; }
-.aw-overlay.open { display: flex; }
-.aw-head { display: flex; align-items: center; gap: 10px; padding: max(env(safe-area-inset-top),12px) 16px 10px; }
-.aw-title { --ico-size: 20px; flex: 1; display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 900; color: #fff; }
-.aw-title .ico { color: var(--yellow); }
-.aw-tabs { display: flex; gap: 8px; padding: 0 16px 12px; border-bottom: 1px solid rgba(255,255,255,0.12); }
-.aw-tab {
-  flex: 1; max-width: 260px; padding: 9px 10px; border-radius: 10px; cursor: pointer; font-family: inherit;
-  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); color: rgba(255,255,255,0.75);
-  display: flex; flex-direction: column; align-items: center; gap: 1px;
+/* Panel: same light navy / white / yellow look as the Awards Day app */
+.aw-overlay {
+  --aw-navy: #0C4D8F; --aw-yellow: #FADC00; --aw-ink: #10243D; --aw-muted: #5E6B7D;
+  --aw-bg: #F2F6FB; --aw-line: #DCE4EE; --aw-soft: #E4EDF7; --aw-neutral: #EDF1F6;
+  --aw-shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+  display: none; position: fixed; inset: 0; z-index: 956; background: var(--aw-bg); color: var(--aw-ink);
 }
-.aw-tab b { font-size: 14px; font-weight: 800; }
-.aw-tab span { font-size: 11.5px; }
-.aw-tab[aria-selected="true"] { background: var(--yellow); border-color: var(--yellow); color: #0C4D8F; }
-.aw-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px max(env(safe-area-inset-bottom), 24px); max-width: 760px; width: 100%; margin: 0 auto; }
+.aw-overlay.open { display: block; }
+.aw-scroll { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 
-.aw-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: rgba(255,255,255,0.75); margin-bottom: 12px; }
-.aw-summary b { color: #fff; }
-.aw-next {
-  background: rgba(250,220,0,0.1); border: 1.5px solid rgba(250,220,0,0.55); border-radius: 14px;
-  padding: 12px 14px; margin-bottom: 14px;
-}
-.aw-next-k { font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--yellow); }
-.aw-next-name { font-size: 18px; font-weight: 900; color: #fff; margin: 3px 0 1px; }
-.aw-next-meta { font-size: 13px; color: rgba(255,255,255,0.75); margin-bottom: 10px; }
+.aw-hdr { background: var(--aw-navy); color: #fff; border-bottom: 5px solid var(--aw-yellow); padding: max(env(safe-area-inset-top), 14px) 18px 16px; }
+.aw-hdr-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; max-width: 760px; margin: 0 auto; }
+.aw-wordmark { display: block; width: min(320px, 78%); height: auto; margin: 2px 0 0 -6px; }
+.aw-x { --ico-size: 18px; flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; background: rgba(255,255,255,0.14); color: #fff; display: grid; place-items: center; }
+.aw-hdr-title { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 14px auto 0; }
+.aw-badge { --ico-size: 20px; flex: none; width: 36px; height: 36px; border-radius: 9px; background: var(--aw-yellow); color: var(--aw-navy); display: grid; place-items: center; }
+.aw-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+.aw-hdr-sub { font-size: 13px; color: #CFDDEE; margin-top: 1px; }
 
+.aw-wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px max(env(safe-area-inset-bottom), 28px); }
+
+/* Day 1 / Day 2 */
+.aw-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); background: #DFE7F1; border-radius: 12px; padding: 3px; margin-bottom: 14px; }
+.aw-tab { border: 0; background: none; padding: 9px 6px; border-radius: 10px; cursor: pointer; font-family: inherit; color: var(--aw-muted); font-size: 13.5px; }
+.aw-tab b { display: block; color: var(--aw-ink); font-size: 15px; font-weight: 700; }
+.aw-tab[aria-selected="true"] { background: var(--aw-navy); color: #CFDDEE; box-shadow: 0 1px 3px rgba(12,77,143,.3); }
+.aw-tab[aria-selected="true"] b { color: #fff; }
+
+/* Next stop card */
+.aw-next { background: #fff; border-radius: 14px; box-shadow: var(--aw-shadow); padding: 14px 16px; margin-bottom: 14px; border-top: 5px solid var(--aw-navy); }
+.aw-next.is-here { border-top-color: var(--aw-yellow); }
+.aw-next-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.aw-next-k { font-size: 12px; font-weight: 700; color: var(--aw-navy); text-transform: uppercase; letter-spacing: .05em; }
+.aw-pill { font-size: 13px; font-weight: 700; padding: 4px 11px; border-radius: 20px; background: var(--aw-soft); color: var(--aw-navy); white-space: nowrap; }
+.aw-pill.yellow { background: var(--aw-yellow); }
+.aw-srow { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; margin-top: 12px; }
+.aw-srow > div:first-child { display: flex; justify-content: center; }
+.aw-srow .ico { --ico-size: 26px; color: var(--aw-navy); }
+.aw-lbl { font-size: 11px; font-weight: 700; color: var(--aw-muted); text-transform: uppercase; letter-spacing: .04em; }
+.aw-what { font-weight: 700; font-size: 16px; }
+.aw-when { font-size: 13px; color: var(--aw-muted); }
+
+.aw-dayinfo { display: flex; justify-content: space-between; gap: 10px; color: var(--aw-muted); font-size: 13px; margin: 0 4px 10px; }
+.aw-maptoggle { width: 100%; border: 1px dashed #B9C7D8; background: #fff; color: var(--aw-navy); border-radius: 12px; padding: 10px; font-weight: 600; font-family: inherit; font-size: 14px; cursor: pointer; margin-bottom: 12px; }
+.aw-map { height: 320px; border-radius: 14px; overflow: hidden; box-shadow: var(--aw-shadow); margin-bottom: 14px; background: #E3EAF3; }
+.aw-map[hidden] { display: none; }
+.aw-mpin { width: 26px; height: 26px; border-radius: 50%; background: var(--aw-navy); color: #fff; display: grid; place-items: center; font: 700 12px/1 'Work Sans', -apple-system, sans-serif; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); cursor: pointer; }
+.aw-mpin.next { background: var(--aw-yellow); color: var(--aw-navy); }
+.aw-mpin.done { background: #8A98AB; }
+.aw-mpin.home { background: var(--aw-yellow); color: var(--aw-navy); font-size: 14px; }
+.aw-overlay .maplibregl-popup-content { color: var(--aw-ink); font: 13px/1.4 'Work Sans', -apple-system, sans-serif; border-radius: 10px; padding: 10px 12px; }
+.aw-overlay .maplibregl-popup-content a { color: var(--aw-navy); font-weight: 700; }
+
+/* Timeline */
 .aw-list { list-style: none; margin: 0; padding: 0; position: relative; }
-.aw-stop { position: relative; display: flex; gap: 12px; padding: 0 0 14px; }
-.aw-stop::before { content: ''; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: rgba(255,255,255,0.14); }
-.aw-stop:last-child::before { display: none; }
-.aw-num {
-  flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; z-index: 1;
-  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px;
-  background: #0C4D8F; color: #fff; border: 2px solid rgba(255,255,255,0.35);
-}
-.aw-stop.aw-end .aw-num { background: rgba(255,255,255,0.1); --ico-size: 15px; }
-.aw-card { flex: 1; min-width: 0; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 10px 12px; }
-.aw-stop.aw-end .aw-card { background: transparent; border-style: dashed; }
-.aw-row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.aw-name { font-size: 15.5px; font-weight: 800; color: #fff; }
-.aw-name small { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.55); margin-right: 4px; }
-.aw-time { font-size: 13px; font-weight: 700; color: var(--yellow); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.aw-addr { font-size: 12.5px; color: rgba(255,255,255,0.65); margin-top: 3px; }
-.aw-nav { display: flex; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
-.aw-nav a {
-  --ico-size: 1.05em; display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
-  font-size: 12.5px; font-weight: 800; padding: 6px 12px; border-radius: 8px;
-}
-.aw-apple { background: #fff; color: #0C4D8F; }
-.aw-waze  { background: #33ccff; color: #062a4a; }
-.aw-nav a:active { filter: brightness(0.9); }
-.aw-next .aw-nav a { font-size: 14px; padding: 9px 16px; }
+.aw-list::before { content: ""; position: absolute; left: 15px; top: 20px; bottom: 30px; width: 2px; background: #CBD7E5; }
+.aw-stop { display: grid; grid-template-columns: 34px 1fr; gap: 10px; margin-bottom: 10px; }
+.aw-pin { --ico-size: 14px; width: 30px; height: 30px; border-radius: 50%; background: var(--aw-navy); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; margin-top: 12px; position: relative; z-index: 1; }
+.aw-stop.is-next .aw-pin { background: var(--aw-yellow); color: var(--aw-navy); box-shadow: 0 0 0 4px rgba(250,220,0,.35); }
+.aw-stop.is-here .aw-pin { background: var(--aw-navy); box-shadow: 0 0 0 4px rgba(12,77,143,.25); }
+.aw-stop.is-done .aw-pin { background: #9AA8BA; }
+.aw-stop.aw-end .aw-pin { background: var(--aw-yellow); color: var(--aw-navy); }
+.aw-card { background: #fff; border-radius: 14px; box-shadow: var(--aw-shadow); overflow: hidden; min-width: 0; }
+.aw-stop.is-next .aw-card { outline: 3px solid var(--aw-yellow); }
+.aw-stop.is-here .aw-card { outline: 3px solid var(--aw-navy); }
+.aw-stop.is-done .aw-card { opacity: .62; }
+.aw-stop.aw-end .aw-card { background: transparent; box-shadow: none; border: 1px dashed #B9C7D8; }
+.aw-drive { font-size: 12px; color: var(--aw-muted); padding: 9px 14px 0; }
+.aw-time { font-size: 12px; font-weight: 700; color: var(--aw-navy); letter-spacing: .03em; padding: 5px 14px 0; display: flex; justify-content: space-between; gap: 8px; }
+.aw-flag { color: var(--aw-navy); background: var(--aw-yellow); border-radius: 20px; padding: 1px 8px; font-size: 11px; white-space: nowrap; }
+.aw-stop.is-here .aw-flag { background: var(--aw-navy); color: #fff; }
+.aw-shop { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 6px 14px 4px; }
+.aw-shop + .aw-shop { border-top: 1px solid var(--aw-line); padding-top: 10px; margin-top: 6px; }
+.aw-logo { width: 64px; height: 46px; object-fit: contain; display: block; }
+.aw-name { font-weight: 700; font-size: 16px; color: var(--aw-ink); }
+.aw-name span { color: var(--aw-muted); font-weight: 500; }
+.aw-addr { color: var(--aw-muted); font-size: 13px; }
+.aw-nav { display: flex; gap: 8px; padding: 8px 14px 12px; flex-wrap: wrap; }
+.aw-nav a { --ico-size: 1.05em; display: inline-flex; align-items: center; gap: 5px; text-decoration: none; font-size: 13px; font-weight: 700; padding: 6px 11px; border-radius: 9px; }
+.aw-apple { background: var(--aw-navy); color: #fff; }
+.aw-waze { background: var(--aw-neutral); color: var(--aw-navy); }
+.aw-nav a:active { filter: brightness(0.92); }
+.aw-next .aw-nav { padding: 10px 0 0 76px; }
+.aw-stop.aw-end .aw-nav { padding-top: 6px; }
 
-/* Progress on the day itself */
-.aw-stop.is-done .aw-card { opacity: 0.5; }
-.aw-stop.is-done .aw-num { background: #16a34a; border-color: #16a34a; }
-.aw-stop.is-here .aw-card { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
-.aw-stop.is-here .aw-num, .aw-stop.is-next .aw-num { background: var(--yellow); color: #0C4D8F; border-color: var(--yellow); }
-.aw-flag { font-size: 10.5px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; color: #0C4D8F; background: var(--yellow); border-radius: 4px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
-
-.aw-copy {
-  --ico-size: 1em; display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0;
-  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); color: #fff;
-  border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
+.aw-foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.aw-copy, .aw-link {
+  --ico-size: 1em; display: inline-flex; align-items: center; gap: 6px; border-radius: 11px; padding: 10px 14px;
+  font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; text-decoration: none; border: 0;
 }
-.aw-note { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 10px; line-height: 1.45; }
+.aw-copy { background: var(--aw-navy); color: #fff; }
+.aw-link { background: var(--aw-yellow); color: var(--aw-navy); }
+.aw-note { font-size: 12px; color: var(--aw-muted); margin-top: 12px; line-height: 1.45; }
 </style>
