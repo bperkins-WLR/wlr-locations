@@ -204,17 +204,51 @@ function drawMap(day) {
         `${fmtTime(s.arrive)} to ${fmtTime(s.leave)}<br><b>${info.locs.map(l => `${esc(shopName(l))} #${l.num}`).join('<br>')}</b><br><a href="${u.apple}" target="_blank" rel="noopener">Apple Maps</a> · <a href="${u.waze}" target="_blank" rel="noopener">Waze</a>`);
     });
     if (corp) line.push(ll(corp));
-    const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: line } };
+
+    // Real roads (public/awards-route.json, one line per leg; leg i ends at stop i and the
+    // last leg ends back at Corporate). On the day: driven legs grey, the next leg yellow.
+    // Without the file, fall back to dashed straight lines between the stops.
+    const legs = routeLines && routeLines[day.date];
+    let data;
+    if (legs && legs.length === day.stops.length + 1) {
+      const onDay = todayET() === day.date;
+      const driven = i => i < day.stops.length && (status[i] === 'done' || status[i] === 'here');
+      let nextLeg = -1;
+      if (onDay) for (let i = 0; i < legs.length; i++) if (!driven(i)) { nextLeg = i; break; }
+      data = { type: 'FeatureCollection', features: legs.map((coords, i) => ({
+        type: 'Feature', properties: { state: onDay && driven(i) ? 'done' : i === nextLeg ? 'next' : 'todo' },
+        geometry: { type: 'LineString', coordinates: coords },
+      })) };
+      legs.forEach(l => l.forEach(c => bounds.extend(c)));
+    } else {
+      data = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { state: 'straight' }, geometry: { type: 'LineString', coordinates: line } }] };
+    }
     if (map.getSource('aw-route')) map.getSource('aw-route').setData(data);
     else {
       map.addSource('aw-route', { type: 'geojson', data });
-      map.addLayer({ id: 'aw-route', type: 'line', source: 'aw-route', paint: { 'line-color': '#0C4D8F', 'line-width': 3, 'line-opacity': 0.7, 'line-dasharray': [2, 2] } });
+      map.addLayer({ id: 'aw-route-casing', type: 'line', source: 'aw-route', filter: ['==', ['get', 'state'], 'next'],
+        layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#0C4D8F', 'line-width': 8, 'line-opacity': 0.9 } });
+      map.addLayer({ id: 'aw-route', type: 'line', source: 'aw-route', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: {
+        'line-color': ['match', ['get', 'state'], 'done', '#9AA8BA', 'next', '#FADC00', '#0C4D8F'],
+        'line-width': ['match', ['get', 'state'], 'next', 5, 'straight', 3, 4],
+        'line-opacity': ['match', ['get', 'state'], 'straight', 0.7, 0.85],
+      } });
+      // Straight-line fallback stays dashed.
+      map.addLayer({ id: 'aw-route-dash', type: 'line', source: 'aw-route', filter: ['==', ['get', 'state'], 'straight'],
+        paint: { 'line-color': '#F2F6FB', 'line-width': 3, 'line-dasharray': [2, 2] } });
     }
+    // Keep the pins above the route lines (markers are HTML, so they already are).
     if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 36, maxZoom: 13, duration: 0 });
     map.resize();
   };
-  if (map.isStyleLoaded()) paint(); else map.once('load', paint);
+  const go = () => { if (map.isStyleLoaded()) paint(); else map.once('load', paint); };
+  if (routeLines === null) {
+    routeLines = false; // loading
+    fetch('awards-route.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
+      .then(j => { routeLines = j || {}; }).catch(() => { routeLines = {}; }).then(go);
+  } else go();
 }
+let routeLines = null;
 
 let current = 0, mapOpen = false;
 
