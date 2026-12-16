@@ -4,7 +4,7 @@
 export const MGMT = {
   1:  { mp:null,               dm:'Michael Mastrangelo',    lm:'Tyler DeGrange',                        am:['Jose "Jay" Jandres'],                            sup:['Open'] },
   2:  { mp:null,               dm:'Michael Mastrangelo',    lm:'Cristian Botero',                       am:['John Strott','Jackson Krasche'],                 sup:['Open'] },
-  3:  { mp:null,               dm:'James "JT" Kelley',      lm:'Brian Haire',                           am:['Cesar Quinteros'],                               sup:['Lorraine Eiland'] },
+  3:  { mp:null,               dm:'James "JT" Kelley',      lm:'Brian Haire',                           am:['Cesar Quinteros'],                               sup:['Open'] },
   4:  { mp:null,               dm:'Mike Clark',             lm:'Aaron Gotthardt',                       am:['Nicqolas Clements'],                             sup:[] },
   5:  { mp:null,               dm:'Michael Mastrangelo',    lm:'Jorge Lacayo',                          am:['Carl Kongo'],                                    sup:['Abi Bonilla-Barillas'] },
   6:  { mp:'Megan Solomon',    dm:'Roy Whitehead',          lm:'Erik Borkman',                          am:['Willian Reyes','Aaron Bravo'],                   sup:['Astrid Perez'] },
@@ -25,7 +25,7 @@ export const MGMT = {
   23: { mp:'Megan Solomon',    dm:'Megan Monroe',           lm:'Garrett Mayhew',                        am:['Maura Rivera Ramos'],                            sup:['Bill McKenna'] },
   24: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Joseph Youngblood',                     am:['Levi Lauer'],                                    sup:['Damian Smith','Wallesca Cordero'] },
   25: { mp:'Megan Solomon',    dm:'Katrina Paynter',        lm:'Daeshawn Covington',                    am:['Desmone Collins'],                               sup:['Malei Hawkins','Marquise Higgs','Keon Groves'] },
-  26: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Jamila Mitchell',                       am:['Donte Winfield'],                                sup:['Ella Martin','Marcus Randolph','Yasmine Muse'] },
+  26: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Open',                                  am:['Donte Winfield'],                                sup:['Ella Martin','Marcus Randolph','Yasmine Muse'] },
   27: { mp:'Megan Solomon',    dm:'Roy Whitehead',          lm:'Demetrius "Demi" Wilson',               am:['Michael Shorter'],                               sup:['Open'] },
   28: { mp:'Megan Solomon',    dm:'Megan Monroe',           lm:'Jacob Chilcoat',                        am:['Kimberly Pett'],                                 sup:['Sigourney Rodriguez','John Horstkamp'] },
   31: { mp:'Megan Solomon',    dm:'Roy Whitehead',          lm:'Ethyn Benning',                         am:['Quincy Brown'],                                  sup:['Talha Meher'] },
