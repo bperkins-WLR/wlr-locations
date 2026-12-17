@@ -37,18 +37,20 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function winnerList(num, title) {
   const ws = winnersAt(num);
   if (!ws.length) return '';
-  const done = ws.filter(gotPhoto).length, noms = ws.filter(isNominee).length;
-  const counts = [ws.length - noms ? plural(ws.length - noms, 'winner') : '', noms ? plural(noms, 'nominee') : '', `${done} photographed`].filter(Boolean).join(' · ');
+  // Nominees get a certificate only; they're never photographed.
+  const done = ws.filter(gotPhoto).length, noms = ws.filter(isNominee).length, wins = ws.length - noms;
+  const counts = [wins ? `${plural(wins, 'winner')} · ${done} photographed` : '', noms ? `${plural(noms, 'nominee')} (certificate)` : ''].filter(Boolean).join(' · ');
   return `<div class="aw-wins">${title ? `<div class="aw-wins-t">${esc(title)}</div>` : ''}<div class="aw-wins-h">🏆 ${counts}</div><ul>${ws.map(w => {
     const p = gotPhoto(w) && w.photos && w.photos[0];
-    const pic = p ? `<img src="${AWARDS_APP}/${encodeURI(p.replace(/^photos\//, 'thumbs/'))}" alt="" loading="lazy">` : `<span class="aw-wck">○</span>`;
-    return `<li${gotPhoto(w) ? ' class="got"' : ''}><a href="${AWARDS_APP}/#${encodeURIComponent(w.id)}" target="_blank" rel="noopener">${pic}<span><b>${esc(w.name || 'Name TBD')}</b><span>${isNominee(w) ? `<em class="aw-nom">Nominee</em>${esc(w.award.replace(/ Nomination$/, ''))} · certificate` : esc(w.award)}</span></span>${gotPhoto(w) ? '<i>✓</i>' : ''}</a></li>`;
+    const pic = p ? `<img src="${AWARDS_APP}/${encodeURI(p.replace(/^photos\//, 'thumbs/'))}" alt="" loading="lazy">` : `<span class="aw-wck">${isNominee(w) ? '📜' : '○'}</span>`;
+    return `<li${gotPhoto(w) ? ' class="got"' : ''}><a href="${AWARDS_APP}/#${encodeURIComponent(w.id)}" target="_blank" rel="noopener">${pic}<span><b>${esc(w.name || 'Name TBD')}</b><span>${isNominee(w) ? `<em class="aw-nom">Nominee</em>${esc(w.award.replace(/ Nomination$/, ''))} · certificate, no photo` : esc(w.award)}</span></span>${gotPhoto(w) ? '<i>✓</i>' : ''}</a></li>`;
   }).join('')}</ul></div>`;
 }
 function lookingFor(stop) {
-  const ws = stop.nums.flatMap(winnersAt).filter(w => !gotPhoto(w));
-  if (!ws.length) return '';
-  return `<div class="aw-look">🏆 Looking for: ${ws.map(w => esc(w.name || w.award)).join(', ')}</div>`;
+  const all = stop.nums.flatMap(winnersAt);
+  const ws = all.filter(w => !isNominee(w) && !gotPhoto(w)), noms = all.filter(isNominee);
+  return (ws.length ? `<div class="aw-look">🏆 Looking for: ${ws.map(w => esc(w.name || w.award)).join(', ')}</div>` : '') +
+    (noms.length ? `<div class="aw-look">📜 Certificates: ${noms.map(w => esc(w.name || w.award)).join(', ')}</div>` : '');
 }
 
 function fmtTime(hhmm) {
