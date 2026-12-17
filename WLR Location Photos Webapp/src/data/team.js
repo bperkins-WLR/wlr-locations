@@ -21,7 +21,7 @@ export const MGMT = {
   19: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Jose Velez',                            am:['Paige Pollard'],                                 sup:['Nicholas Tunzi','Brandon Imwold','Taylor Feuka'] },
   20: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Samantha "Sam" Taylor',                 am:['Thomas "Tom" Hollway'],                          sup:['Karley Atwell','Joshua Copp','Sebastian Lopez'] },
   21: { mp:'Megan Solomon',    dm:'Megan Monroe',           lm:'Carla Castellon',                       am:['Jonathan Hacen'],                                sup:['Ignacio Rodriguez','Triston Barzey'] },
-  22: { mp:null,               dm:'James "JT" Kelley',      lm:'Dakota Belcher',                        am:['Kristen Alvarez'],                               sup:[] },
+  22: { mp:null,               dm:'Michael Mastrangelo',    lm:'Dakota Belcher',                        am:['Kristen Alvarez'],                               sup:[] },
   23: { mp:'Megan Solomon',    dm:'Megan Monroe',           lm:'Garrett Mayhew',                        am:['Maura Rivera Ramos'],                            sup:['Bill McKenna'] },
   24: { mp:'Megan Solomon',    dm:'Chanelle Noray',         lm:'Joseph Youngblood',                     am:['Levi Lauer'],                                    sup:['Damian Smith','Wallesca Cordero'] },
   25: { mp:'Megan Solomon',    dm:'Katrina Paynter',        lm:'Daeshawn Covington',                    am:['Desmone Collins'],                               sup:['Malei Hawkins','Marquise Higgs','Keon Groves'] },
