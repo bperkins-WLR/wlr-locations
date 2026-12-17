@@ -21,6 +21,7 @@ part of the site picks the change up on the next deploy.
 | Hours and phone numbers | `src/data/hours.js` | `d` runs **Sunday first**. Each day is `[open, close]` in 24-hour time (`[8, 19]` = 8 AM–7 PM, `17.5` = 5:30), or `null` if closed. |
 | Management rosters | `src/data/team.js` → `MGMT` | `mp` Managing Partner, `dm` District Manager, `lm` Location Manager, `am` / `sup` lists. |
 | Scheduled roster changes | `src/data/team.js` → `ROSTER_CHANGES` | See below. |
+| DM org chart | `src/data/org.js` → `ORG` | Regions, district codes, DMs, Managing Partners, HR business partners (from the Listing's region section). Stores join a district by their `team.js` `dm`, so spell DMs the same in both; when a DM changes, update both files. |
 | "Our Growth Story" chart | `src/data/growth.js` | `year: [cars serviced, annual revenue]`. |
 | Brand names and logos | `src/data/brands.js` | |
 | Location photos | `src/assets/locations/loc-NN/` | `01.jpg` exterior, `02.jpg` interior, optional `03.jpg` aerial (drone). Prepare new ones with `python3 tools/prepare-photo.py`. See `PHOTO-NAMING-GUIDE.txt` there. Just replace the file — the build makes the phone-sized versions and gives them new addresses, so every phone picks up the new photo. |
