@@ -31,14 +31,18 @@ function loadWinners() {
 }
 const winnersAt = num => (WIN ? WIN.winners.filter(w => +w.shop === +num) : []);
 const gotPhoto = w => !!(w.status && w.status.photographed);
-function winnerList(num) {
+// Nominees (certificate only) come through as "… Nomination" awards.
+const isNominee = w => / Nomination$/.test(w.award || '');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+function winnerList(num, title) {
   const ws = winnersAt(num);
   if (!ws.length) return '';
-  const done = ws.filter(gotPhoto).length;
-  return `<div class="aw-wins"><div class="aw-wins-h">🏆 ${ws.length} winner${ws.length > 1 ? 's' : ''} · ${done} photographed</div><ul>${ws.map(w => {
+  const done = ws.filter(gotPhoto).length, noms = ws.filter(isNominee).length;
+  const counts = [ws.length - noms ? plural(ws.length - noms, 'winner') : '', noms ? plural(noms, 'nominee') : '', `${done} photographed`].filter(Boolean).join(' · ');
+  return `<div class="aw-wins">${title ? `<div class="aw-wins-t">${esc(title)}</div>` : ''}<div class="aw-wins-h">🏆 ${counts}</div><ul>${ws.map(w => {
     const p = gotPhoto(w) && w.photos && w.photos[0];
     const pic = p ? `<img src="${AWARDS_APP}/${encodeURI(p.replace(/^photos\//, 'thumbs/'))}" alt="" loading="lazy">` : `<span class="aw-wck">○</span>`;
-    return `<li${gotPhoto(w) ? ' class="got"' : ''}><a href="${AWARDS_APP}/#${encodeURIComponent(w.id)}" target="_blank" rel="noopener">${pic}<span><b>${esc(w.name || 'Name TBD')}</b><span>${esc(w.award)}</span></span>${gotPhoto(w) ? '<i>✓</i>' : ''}</a></li>`;
+    return `<li${gotPhoto(w) ? ' class="got"' : ''}><a href="${AWARDS_APP}/#${encodeURIComponent(w.id)}" target="_blank" rel="noopener">${pic}<span><b>${esc(w.name || 'Name TBD')}</b><span>${isNominee(w) ? `<em class="aw-nom">Nominee</em>${esc(w.award.replace(/ Nomination$/, ''))} · certificate` : esc(w.award)}</span></span>${gotPhoto(w) ? '<i>✓</i>' : ''}</a></li>`;
   }).join('')}</ul></div>`;
 }
 function lookingFor(stop) {
@@ -123,6 +127,7 @@ function endRow(kind, day) {
       <div class="aw-time"><span>${kind === 'depart' ? 'Leave' : 'Back'} ${fmtTime(kind === 'depart' ? day.depart : day.return)}</span></div>
       <div class="aw-shop" style="grid-template-columns:1fr"><div><div class="aw-name">${esc(c.name)}</div>${c.addr ? `<div class="aw-addr">${esc(c.addr)}</div>` : ''}</div></div>
       ${kind === 'return' && c.addr ? navButtons(c.addr) : ''}
+      ${kind === 'depart' ? winnerList(0, 'Corporate, MAP & Property Management') : ''}
     </div>
   </li>`;
 }
