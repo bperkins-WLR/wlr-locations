@@ -21,6 +21,32 @@ const todayET = () => { const d = nowET(); return `${d.getFullYear()}-${pad2(d.g
 const nowMins = () => { const d = nowET(); return d.getHours() * 60 + d.getMinutes(); };
 const mins = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
 
+// Winners come live from the Awards Day app, so this list updates as Brice
+// adds photos there (no push needed here). Only names, awards and photo
+// status are shown; nothing else from the awards app is used.
+let WIN = null;
+function loadWinners() {
+  return fetch(`${AWARDS_APP}/data/winners.json`, { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null)).then(w => { if (w && Array.isArray(w.winners)) WIN = w; }).catch(() => {});
+}
+const winnersAt = num => (WIN ? WIN.winners.filter(w => +w.shop === +num) : []);
+const gotPhoto = w => !!(w.status && w.status.photographed);
+function winnerList(num) {
+  const ws = winnersAt(num);
+  if (!ws.length) return '';
+  const done = ws.filter(gotPhoto).length;
+  return `<div class="aw-wins"><div class="aw-wins-h">🏆 ${ws.length} winner${ws.length > 1 ? 's' : ''} · ${done} photographed</div><ul>${ws.map(w => {
+    const p = gotPhoto(w) && w.photos && w.photos[0];
+    const pic = p ? `<img src="${AWARDS_APP}/${encodeURI(p.replace(/^photos\//, 'thumbs/'))}" alt="" loading="lazy">` : `<span class="aw-wck">○</span>`;
+    return `<li${gotPhoto(w) ? ' class="got"' : ''}><a href="${AWARDS_APP}/#${encodeURIComponent(w.id)}" target="_blank" rel="noopener">${pic}<span><b>${esc(w.name || 'Name TBD')}</b><span>${esc(w.award)}</span></span>${gotPhoto(w) ? '<i>✓</i>' : ''}</a></li>`;
+  }).join('')}</ul></div>`;
+}
+function lookingFor(stop) {
+  const ws = stop.nums.flatMap(winnersAt).filter(w => !gotPhoto(w));
+  if (!ws.length) return '';
+  return `<div class="aw-look">🏆 Looking for: ${ws.map(w => esc(w.name || w.award)).join(', ')}</div>`;
+}
+
 function fmtTime(hhmm) {
   const [h, m] = hhmm.split(':').map(Number);
   return `${(h % 12) || 12}:${pad2(m)} ${h < 12 ? 'AM' : 'PM'}`;
@@ -125,6 +151,7 @@ function renderNext(day) {
       <div class="aw-what">${esc(info.label)}</div>
       <div class="aw-when">${fmtTime(s.arrive)} to ${fmtTime(s.leave)} · ${esc(info.first.addr || dirDest(info.first))}</div>
     </div></div>
+    ${lookingFor(s)}
     ${navButtons(info.dest)}
   </div>`;
 }
@@ -137,7 +164,7 @@ function renderDay(day) {
     const from = i === 0 ? AWARDS.corporate.name : stopInfo(day.stops[i - 1]).short;
     const shops = info.locs.map(l => `<div class="aw-shop">${logoImg(l)}<div>
         <div class="aw-name">${esc(shopName(l))} <span>#${l.num}</span></div>
-        <div class="aw-addr">${esc(l.addr || dirDest(l))}</div></div></div>`).join('');
+        <div class="aw-addr">${esc(l.addr || dirDest(l))}</div></div></div>${winnerList(l.num)}`).join('');
     return `<li class="aw-stop${status[i] ? ` is-${status[i]}` : ''}">
       <div class="aw-pin">${status[i] === 'done' ? ic('check') : i + 1}</div>
       <div class="aw-card">
@@ -274,6 +301,7 @@ export function openAwards() {
   document.getElementById('awOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
   showDay(defaultDay());
+  loadWinners().then(() => showDay(current, true));
 }
 
 export function closeAwards() {
@@ -326,6 +354,6 @@ export function initAwards() {
 
   // Keep "Here now / Next" current while the panel sits open on the day.
   setInterval(() => {
-    if (document.getElementById('awOverlay').classList.contains('open')) showDay(current, true);
+    if (document.getElementById('awOverlay').classList.contains('open')) loadWinners().then(() => showDay(current, true));
   }, 60 * 1000);
 }
