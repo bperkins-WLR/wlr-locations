@@ -12,6 +12,7 @@ import { applyPendingFocus } from './links.js';
 import { openLightboxForLoc } from './lightbox.js';
 import { updateMapMarkers } from './map.js';
 import { renderTimeline } from './growth-chart.js';
+import { renderOrg } from './org-chart.js';
 
 // Live Google rating chip — links to the location's Google Maps page via its
 // Place ID (captured in ratings.json). Empty until ratings.json is populated.
@@ -232,6 +233,7 @@ export function render() {
 
   if (currentView === 'map') updateMapMarkers();
   else if (currentView === 'timeline') renderTimeline();
+  else if (currentView === 'org') renderOrg();
 
   // Detect overflowing names — measure inner text span vs container for accuracy
   const measureOverflow = () => {
