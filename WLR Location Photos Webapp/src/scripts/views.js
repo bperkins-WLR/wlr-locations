@@ -1,9 +1,10 @@
 import { state } from './state.js';
 import { showMap, stopMapTour } from './map.js';
 import { renderTimeline } from './growth-chart.js';
+import { renderOrg } from './org-chart.js';
 
 // ══ VIEW SWITCHING ═════════════════════════════════════════
-// Grid, Map and Growth share the page; only one is shown at a time.
+// Grid, Map, Growth and Org Chart share the page; only one is shown at a time.
 
 export function setView(view) {
   if (view === 'map' && typeof L === 'undefined') {
@@ -15,9 +16,11 @@ export function setView(view) {
   document.getElementById('noResults').style.display = view === 'grid' ? '' : 'none';
   document.getElementById('mapWrap').classList.toggle('show', view === 'map');
   document.getElementById('timelineWrap').classList.toggle('show', view === 'timeline');
+  document.getElementById('orgWrap').classList.toggle('show', view === 'org');
   if (view !== 'map') stopMapTour();
   if (view === 'map' && typeof maplibregl !== 'undefined') showMap();
   if (view === 'timeline') renderTimeline();
+  if (view === 'org') renderOrg();
 }
 
 // Reached from the map popup's inline onclick, so app.js puts it on window.

@@ -20,6 +20,7 @@ import { HOURS } from './hours.js';
 import { MGMT, ROSTER_CHANGES } from './team.js';
 import { GROWTH } from './growth.js';
 import { AWARDS } from './awards.js';
+import { ORG } from './org.js';
 
 // Placeholder `ts` for sites without an opening date yet (sorts them last).
 const NOT_OPEN_TS = 20991231;
@@ -73,7 +74,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
  */
 export function validateData({
   locations, COORDS = {}, TYPE_FULL = {}, TYPE_LOGO = {}, LOC_LOGO = {},
-  HOURS = {}, MGMT = {}, ROSTER_CHANGES = [], GROWTH = {}, AWARDS = null, today = todayET(),
+  HOURS = {}, MGMT = {}, ROSTER_CHANGES = [], GROWTH = {}, AWARDS = null, ORG = null, today = todayET(),
 }) {
   const errors = [], warnings = [];
 
@@ -285,12 +286,34 @@ export function validateData({
     });
   }
 
+  // ── org.js (DM org chart) ──────────────────────────────────
+  // Stores join a district by their team.js DM, so the two files have to
+  // agree on how each DM's name is spelled.
+  if (isObj(ORG) && Array.isArray(ORG.regions)) {
+    const open = locations.filter(l => !l.hidden && !closed(l) && MGMT[l.num]);
+    const dms = new Map();
+    ORG.regions.forEach(r => (r.districts || []).forEach(d => {
+      const where = `org.js ${r.name} district ${d.code}`;
+      if (!isStr(d.dm) || !d.dm.trim()) { errors.push(`${where} — dm: needs the District Manager's name.`); return; }
+      if (dms.has(d.dm)) errors.push(`${where} — ${d.dm} is also the DM of district ${dms.get(d.dm)}; a DM can lead one district.`);
+      dms.set(d.dm, d.code);
+      const stores = open.filter(l => MGMT[l.num].dm === d.dm);
+      if (!stores.length) warnings.push(`${where} — no open location in team.js has dm "${d.dm}", so the district shows empty. Check the spelling against team.js.`);
+      stores.forEach(l => {
+        const mp = MGMT[l.num].mp || null;
+        if (mp !== (r.mp || null)) warnings.push(`${where} — ${ref(l.num)} has Managing Partner ${mp || 'none'} in team.js, but ${r.name} lists ${r.mp || 'none'}.`);
+      });
+    }));
+    open.filter(l => MGMT[l.num].dm && !dms.has(MGMT[l.num].dm)).forEach(l =>
+      warnings.push(`org.js — ${ref(l.num)}'s DM "${MGMT[l.num].dm}" (team.js) isn't in any district, so the org chart lists it under "Not yet in a district".`));
+  }
+
   return { errors, warnings };
 }
 
 /** Check the data files in this folder. */
 export function validateAll(options = {}) {
-  return validateData({ locations, COORDS, TYPE_FULL, TYPE_LOGO, LOC_LOGO, HOURS, MGMT, ROSTER_CHANGES, GROWTH, AWARDS, ...options });
+  return validateData({ locations, COORDS, TYPE_FULL, TYPE_LOGO, LOC_LOGO, HOURS, MGMT, ROSTER_CHANGES, GROWTH, AWARDS, ORG, ...options });
 }
 
 /** Plain-text report, for the build log and the command line. */
