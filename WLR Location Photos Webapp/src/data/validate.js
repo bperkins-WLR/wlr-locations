@@ -289,6 +289,12 @@ export function validateData({
   // ── org.js (DM org chart) ──────────────────────────────────
   // Stores join a district by their team.js DM, so the two files have to
   // agree on how each DM's name is spelled.
+  if (isObj(ORG) && Array.isArray(ORG.top)) {
+    ORG.top.forEach((t, i) => {
+      if (!isStr(t?.title) || !t.title.trim() || !isStr(t?.name) || !t.name.trim())
+        errors.push(`org.js top box ${i + 1} — needs both a title and a name.`);
+    });
+  }
   if (isObj(ORG) && Array.isArray(ORG.regions)) {
     const open = locations.filter(l => !l.hidden && !closed(l) && MGMT[l.num]);
     const dms = new Map();
