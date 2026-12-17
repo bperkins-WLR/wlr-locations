@@ -13,7 +13,13 @@
 //
 // hrbp: a district's HR business partner(s). Where the Listing splits a
 // district's stores between two, both are listed.
+// top: the leadership boxes above the regions, highest first, from the WLR
+// Executive Board on washluberepair.com/teams/ (checked 12/16/2026).
 export const ORG = {
+  top: [
+    { title: 'President & CEO',         name: 'Randall S. Simpson' },
+    { title: 'Chief Operating Officer', name: 'John Bohn' },
+  ],
   regions: [
     {
       name: 'Region 1', brands: 'The Lube Centers · The Auto Repairs', mp: null,

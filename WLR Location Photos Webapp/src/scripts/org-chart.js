@@ -84,6 +84,10 @@ export function renderOrg() {
       <div class="org-districts"><article class="org-district"><div class="org-stores">${orphans.map(storeBtn).join('')}</div></article></div>
     </section>` : '';
 
+  // Leadership boxes, stacked above the regions with a stem between each.
+  const topHtml = (ORG.top || []).filter(t => t?.name).map(t =>
+    `<div class="org-exec"><span>${esc(t.title)}</span>${esc(t.name)}</div>`).join('');
+
   const body = regionsHtml + orphanHtml;
   wrap.innerHTML = `<div class="tl-head org-head">
       <h2>District Manager <span>Org Chart</span></h2>
@@ -94,6 +98,7 @@ export function renderOrg() {
       </div>
       ${isFiltered ? `<div class="org-filter-note">Showing ${plural(shown.length, 'location')} in ${plural(districtCount, 'district')} that match the current filter</div>` : ''}
     </div>
+    ${topHtml ? `<div class="org-top">${topHtml}</div>` : ''}
     ${body || '<div class="tl-empty">No locations match the current filter.</div>'}
     <div class="tl-foot">From HR's Location Management Listing · tap a location for its full team</div>`;
 
