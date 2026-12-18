@@ -72,19 +72,21 @@ export function awardsActive() {
 
 const locBy = n => locations.find(l => l.num === n);
 // "Arundel Mills Lube Center", but "Frederick Auto Spa" (the name already says it).
+const numTag = loc => loc.visit ? '' : ` #${loc.num}`;
 function shopName(loc) {
   const t = TYPE_NAME[loc.type] || '';
   return t && !loc.name.toLowerCase().includes(t.toLowerCase()) ? `${loc.name} ${t}` : loc.name;
 }
 const logoOf = loc => LOC_LOGO[loc.num] || TYPE_LOGO[loc.type] || '';
-const logoImg = (loc, cls = 'aw-logo') => logoOf(loc) ? `<img class="${cls}" src="${esc(logoOf(loc))}" alt="${esc(TYPE_NAME[loc.type] || '')} logo" loading="lazy">` : '';
+const logoImg = (loc, cls = 'aw-logo') => loc.visit ? `<span class="${cls} aw-visitpin" aria-hidden="true">📍</span>` : logoOf(loc) ? `<img class="${cls}" src="${esc(logoOf(loc))}" alt="${esc(TYPE_NAME[loc.type] || '')} logo" loading="lazy">` : '';
 
 // A stop as the panel shows it: its shops, label, and where to navigate (the
 // first shop's address — a grouped stop shares one lot).
 function stopInfo(stop) {
-  const locs = stop.nums.map(locBy).filter(Boolean);
+  // A site visit (stop.visit) isn't a WLR shop: no number, logo or winners.
+  const locs = stop.visit ? [{ ...stop.visit, visit: true, type: '' }] : stop.nums.map(locBy).filter(Boolean);
   const first = locs[0];
-  const label = locs.length > 1 ? `${stop.name || first.city} (${stop.nums.map(n => `#${n}`).join(', ')})` : `${shopName(first)} #${first.num}`;
+  const label = locs.length > 1 ? `${stop.name || first.city} (${stop.nums.map(n => `#${n}`).join(', ')})` : `${shopName(first)}${numTag(first)}`;
   const short = locs.length > 1 ? (stop.name || first.city) : shopName(first);
   return { locs, first, label, short, dest: dirDest(first) };
 }
@@ -170,8 +172,8 @@ function renderDay(day) {
     const info = stopInfo(s);
     const from = i === 0 ? AWARDS.corporate.name : stopInfo(day.stops[i - 1]).short;
     const shops = info.locs.map(l => `<div class="aw-shop">${logoImg(l)}<div>
-        <div class="aw-name">${esc(shopName(l))} <span>#${l.num}</span></div>
-        <div class="aw-addr">${esc(l.addr || dirDest(l))}</div></div></div>${winnerList(l.num)}`).join('');
+        <div class="aw-name">${esc(shopName(l))}${l.visit ? '' : ` <span>#${l.num}</span>`}</div>
+        <div class="aw-addr">${esc(l.addr || dirDest(l))}</div></div></div>${l.visit ? '<div class="aw-look">📍 Site visit · no awards here</div>' : winnerList(l.num)}`).join('');
     return `<li class="aw-stop${status[i] ? ` is-${status[i]}` : ''}">
       <div class="aw-pin">${status[i] === 'done' ? ic('check') : i + 1}</div>
       <div class="aw-card">
@@ -199,7 +201,7 @@ function renderDay(day) {
 /* ── Map of the day (MapLibre, already loaded for the gallery map) ── */
 let map = null, mapMarkers = [];
 const ll = c => [c[1], c[0]];               // [lat, lng] → MapLibre [lng, lat]
-function stopCoords(stop) { return COORDS[stop.nums[0]]; }
+function stopCoords(stop) { return stop.visit ? stop.visit.coords : COORDS[stop.nums[0]]; }
 
 function drawMap(day) {
   if (!window.maplibregl) return;
@@ -235,7 +237,7 @@ function drawMap(day) {
       line.push(ll(c));
       const cls = status[i] === 'done' ? 'done' : i === nextIdx ? 'next' : '';
       pin(status[i] === 'done' ? '✓' : String(i + 1), cls, ll(c),
-        `${fmtTime(s.arrive)} to ${fmtTime(s.leave)}<br><b>${info.locs.map(l => `${esc(shopName(l))} #${l.num}`).join('<br>')}</b><br><a href="${u.apple}" target="_blank" rel="noopener">Apple Maps</a> · <a href="${u.waze}" target="_blank" rel="noopener">Waze</a>`);
+        `${fmtTime(s.arrive)} to ${fmtTime(s.leave)}<br><b>${info.locs.map(l => `${esc(shopName(l))}${numTag(l)}`).join('<br>')}</b><br><a href="${u.apple}" target="_blank" rel="noopener">Apple Maps</a> · <a href="${u.waze}" target="_blank" rel="noopener">Waze</a>`);
     });
     if (corp) line.push(ll(corp));
 

@@ -35,7 +35,8 @@ export const AWARDS = {
       ],
     },
     {
-      date: '2026-12-18', label: 'Day 2', depart: '07:30', return: '18:10', backDrive: 47, backMi: 39.3,
+      // Dec 18 morning (Brice): site visit at 8801 Annapolis Rd, Lanham added between #22 and #25; later stops +20 min.
+      date: '2026-12-18', label: 'Day 2', depart: '07:30', return: '18:30', backDrive: 47, backMi: 39.3,
       stops: [
         { nums: [28],         arrive: '08:25', leave: '08:40', drive: 52, mi: 42.9 },
         { nums: [32],         arrive: '09:05', leave: '09:20', drive: 24, mi: 19.2 },
@@ -50,10 +51,13 @@ export const AWARDS = {
         { nums: [9],          arrive: '13:15', leave: '13:30', drive: 3, mi: 1.7 },
         { nums: [5],          arrive: '13:45', leave: '14:00', drive: 11, mi: 6.3 },
         { nums: [22],         arrive: '14:40', leave: '14:55', drive: 36, mi: 26.7 },
-        { nums: [25],         arrive: '15:10', leave: '15:25', drive: 14, mi: 8.1 },
-        { nums: [15],         arrive: '15:55', leave: '16:10', drive: 29, mi: 17.1 },
-        { nums: [3],          arrive: '16:30', leave: '16:45', drive: 18, mi: 8.5 },
-        { nums: [33],         arrive: '17:05', leave: '17:20', drive: 16, mi: 9.3 },
+        // A visit stop (not a WLR shop): nums is empty and visit says where it is.
+        { nums: [], visit: { name: 'Site visit · 8801 Annapolis Rd', addr: '8801 Annapolis Road, Lanham, MD 20706', coords: [38.96086, -76.86351] },
+                              arrive: '15:00', leave: '15:15', drive: 2, mi: 1.0 },
+        { nums: [25],         arrive: '15:30', leave: '15:45', drive: 15, mi: 8.3 },
+        { nums: [15],         arrive: '16:15', leave: '16:30', drive: 29, mi: 17.1 },
+        { nums: [3],          arrive: '16:50', leave: '17:05', drive: 18, mi: 8.5 },
+        { nums: [33],         arrive: '17:25', leave: '17:40', drive: 16, mi: 9.3 },
       ],
     },
   ],

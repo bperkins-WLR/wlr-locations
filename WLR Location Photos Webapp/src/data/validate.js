@@ -271,7 +271,12 @@ export function validateData({
       (d?.stops || []).forEach((st, si) => {
         const w = `${where} stop ${si + 1}`;
         const nums = Array.isArray(st?.nums) ? st.nums : [];
-        if (!nums.length) errors.push(`${w} — nums: needs at least one location number, e.g. [7].`);
+        const visit = isObj(st?.visit) ? st.visit : null;   // a site visit, not a WLR shop
+        if (visit) {
+          if (!isStr(visit.name) || !isStr(visit.addr)) errors.push(`${w} — visit: needs a name and an addr.`);
+          if (!Array.isArray(visit.coords) || visit.coords.length !== 2) errors.push(`${w} — visit: coords must be [lat, lng].`);
+          if (nums.length) errors.push(`${w} — a visit stop has no location numbers: use nums: [].`);
+        } else if (!nums.length) errors.push(`${w} — nums: needs at least one location number, e.g. [7].`);
         nums.forEach(n => {
           if (!byNum.has(n)) errors.push(`${w} — nums: there is no location #${n} in the list.`);
           else if (closed(byNum.get(n))) warnings.push(`${w} — ${ref(n)} is permanently closed.`);
