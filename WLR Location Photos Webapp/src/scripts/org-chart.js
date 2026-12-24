@@ -34,16 +34,38 @@ function storeBtn(base) {
   </button>`;
 }
 
-function districtCard(d, stores) {
+// A future store: no team to open yet, so a plain row rather than a button.
+function comingRow(loc) {
+  return `<div class="org-store org-store--soon" data-num="${loc.num}">
+    <span class="org-num org-num--soon">#${pad(loc.num)}</span>
+    <span class="org-store-text">
+      <span class="org-store-name">${esc(loc.name)}</span>
+      <span class="org-store-sub">${esc(loc.city)}, ${esc(loc.state)} · <span class="org-soon">${loc.target ? `Opening ${esc(loc.target)}` : 'Coming soon'}</span></span>
+    </span>
+  </div>`;
+}
+
+// Future stores have no roster, so searching a DM's name is matched here.
+function comingFor(d) {
+  const q = state.searchQuery.trim().toLowerCase();
+  const dmHit = q && d.dm.replace(/"/g, '').toLowerCase().includes(q);
+  return (d.coming || []).map(n => locations.find(l => l.num === n))
+    .filter(l => l && !l.opened && !isListed(l))
+    .filter(l => matches(l) || (dmHit
+      && (state.activeFilter === 'ALL' || l.type === state.activeFilter)
+      && (!state.activeState || l.state === state.activeState)));
+}
+
+function districtCard(d, stores, coming) {
   const hr = (d.hrbp || []).filter(Boolean);
   return `<article class="org-district">
     <div class="org-dm">
       <span class="org-code">District ${esc(d.code)}</span>
       <div class="org-dm-name">${esc(d.dm)}</div>
-      <div class="org-dm-role">District Manager · ${plural(stores.length, 'location')}</div>
+      <div class="org-dm-role">District Manager · ${plural(stores.length, 'location')}${coming.length ? ` · ${coming.length} coming soon` : ''}</div>
       ${hr.length ? `<div class="org-hr">HR Business Partner${hr.length > 1 ? 's' : ''}: ${hr.map(esc).join(', ')}</div>` : ''}
     </div>
-    <div class="org-stores">${stores.map(storeBtn).join('')}</div>
+    <div class="org-stores">${stores.map(storeBtn).join('')}${coming.map(comingRow).join('')}</div>
   </article>`;
 }
 
@@ -55,14 +77,16 @@ export function renderOrg() {
   const known  = new Set(ORG.regions.flatMap(r => r.districts.map(d => d.dm)));
   const isFiltered = filtered();
 
-  let districtCount = 0;
+  let districtCount = 0, comingCount = 0;
   const regionsHtml = ORG.regions.map(r => {
     const cards = r.districts.map(d => {
       const all = listed.filter(l => MGMT[l.num]?.dm === d.dm);
       const stores = shown.filter(l => MGMT[l.num]?.dm === d.dm);
-      if (!stores.length && (isFiltered || !all.length)) return '';
+      const coming = comingFor(d);
+      if (!stores.length && !coming.length && (isFiltered || !all.length)) return '';
       districtCount++;
-      return districtCard(d, stores);
+      comingCount += coming.length;
+      return districtCard(d, stores, coming);
     }).filter(Boolean);
     if (!cards.length) return '';
     return `<section class="org-region">
@@ -96,11 +120,11 @@ export function renderOrg() {
         <div class="tl-stat"><span class="tl-num">${ORG.regions.reduce((n, r) => n + r.districts.length, 0)}</span><span class="tl-lab">Districts</span></div>
         <div class="tl-stat"><span class="tl-num">${listed.length}</span><span class="tl-lab">Locations</span></div>
       </div>
-      ${isFiltered ? `<div class="org-filter-note">Showing ${plural(shown.length, 'location')} in ${plural(districtCount, 'district')} that match the current filter</div>` : ''}
+      ${isFiltered ? `<div class="org-filter-note">Showing ${plural(shown.length, 'location')}${comingCount ? ` and ${comingCount} coming soon` : ''} in ${plural(districtCount, 'district')} that match the current filter</div>` : ''}
     </div>
     ${topHtml ? `<div class="org-top">${topHtml}</div>` : ''}
     ${body || '<div class="tl-empty">No locations match the current filter.</div>'}
-    <div class="tl-foot">From HR's Location Management Listing · tap a location for its full team</div>`;
+    <div class="tl-foot">Tap an open location for its full team</div>`;
 
   wrap.querySelectorAll('.org-store').forEach(b =>
     b.addEventListener('click', () => openTeam(parseInt(b.dataset.num, 10))));
