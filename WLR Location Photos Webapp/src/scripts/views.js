@@ -38,6 +38,23 @@ export function showCardFromMap(num) {
 export function initViewToggle() {
   document.getElementById('viewToggle').addEventListener('click', e => {
     const btn = e.target.closest('.view-btn');
-    if (btn && btn.dataset.view !== state.currentView) setView(btn.dataset.view);
+    if (!btn || btn.dataset.view === state.currentView) return;
+    setView(btn.dataset.view);
+    if (btn.dataset.view === 'org') revealOrgTop();   // reading its position lays the chart out first
   });
+}
+
+/* Tapping Org Chart while scrolled down the page left the chart's top (the
+   President & CEO box) hidden under the sticky header + filter bar. Bring the
+   chart's top to just under the bar. Only on a tap: the auto-update restore
+   calls setView itself and puts back the saved scroll position. */
+function revealOrgTop() {
+  const wrap = document.getElementById('orgWrap');
+  const bar = document.querySelector('.controls');
+  if (!wrap || !bar) return;
+  const top = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight;
+  const r = wrap.getBoundingClientRect();
+  if (r.top < top || r.top > innerHeight * 0.6) {
+    window.scrollTo({ top: Math.max(0, scrollY + r.top - top - 8) });
+  }
 }

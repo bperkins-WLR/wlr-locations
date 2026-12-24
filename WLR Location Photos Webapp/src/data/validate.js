@@ -302,12 +302,19 @@ export function validateData({
   }
   if (isObj(ORG) && Array.isArray(ORG.regions)) {
     const open = locations.filter(l => !l.hidden && !closed(l) && MGMT[l.num]);
-    const dms = new Map();
+    const dms = new Map(), coming = new Map();
     ORG.regions.forEach(r => (r.districts || []).forEach(d => {
       const where = `org.js ${r.name} district ${d.code}`;
       if (!isStr(d.dm) || !d.dm.trim()) { errors.push(`${where} — dm: needs the District Manager's name.`); return; }
       if (dms.has(d.dm)) errors.push(`${where} — ${d.dm} is also the DM of district ${dms.get(d.dm)}; a DM can lead one district.`);
       dms.set(d.dm, d.code);
+      (d.coming || []).forEach(n => {
+        const l = locations.find(x => x.num === n);
+        if (!l) { errors.push(`${where} — coming: #${n} is not in locations.js.`); return; }
+        if (coming.has(n)) errors.push(`${where} — coming: ${ref(n)} is also in district ${coming.get(n)}.`);
+        coming.set(n, d.code);
+        if (l.opened) warnings.push(`${where} — coming: ${ref(n)} has opened, so it can be removed (team.js places it now).`);
+      });
       const stores = open.filter(l => MGMT[l.num].dm === d.dm);
       if (!stores.length) warnings.push(`${where} — no open location in team.js has dm "${d.dm}", so the district shows empty. Check the spelling against team.js.`);
       stores.forEach(l => {

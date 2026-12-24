@@ -81,5 +81,11 @@
 .org-store-text { display: flex; flex-direction: column; min-width: 0; }
 .org-store-name { font-size: var(--f-sm); font-weight: var(--w-bold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .org-store-sub { font-size: var(--f-xs); color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* future stores: listed under their DM, but nothing to tap yet */
+.org-store--soon { cursor: default; }
+.org-store--soon:hover { background: transparent; }
+.org-store--soon .org-store-name { color: rgba(255,255,255,0.8); }
+.org-num--soon { background: transparent; color: #8cc6f2; box-shadow: inset 0 0 0 1.5px #4a9fe0; }
+.org-soon { color: var(--yellow); font-weight: var(--w-bold); }
 .org-open { color: rgba(255,255,255,0.4); font-style: italic; }
 </style>
